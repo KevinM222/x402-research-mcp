@@ -4,8 +4,8 @@ import http from "node:http";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { generatePrivateKey } from "viem/accounts";
-const USDC_SEP = "0x036CbD53842c5426634e7929541eC2318f3dCF7e", OLD_RESEARCH = "0xacfca8bc6567e7db35ad8c814756695dad1cfb30", TREASURY = "0xa26f179e42836bc4ae0cea997fdfc9602d5b8147";
-const base = () => ({ scheme: "exact", network: "eip155:84532", amount: "3000", asset: USDC_SEP, payTo: TREASURY, maxTimeoutSeconds: 60, extra: { name: "USDC", version: "2" } });
+const USDC_MAIN = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", USDC_SEP = "0x036CbD53842c5426634e7929541eC2318f3dCF7e", OLD_RESEARCH = "0xacfca8bc6567e7db35ad8c814756695dad1cfb30", TREASURY = "0xa26f179e42836bc4ae0cea997fdfc9602d5b8147";
+const base = () => ({ scheme: "exact", network: "eip155:8453", amount: "3000", asset: USDC_MAIN, payTo: TREASURY, maxTimeoutSeconds: 60, extra: { name: "USDC", version: "2" } });
 let offer = base(), lastSig = null;
 const srv = http.createServer((q, r) => {
   lastSig = q.headers["payment-signature"] || null;
@@ -20,12 +20,12 @@ const m = await import("./server.mjs");
 let n = 0;
 const t = async (name, fn) => { offer = base(); lastSig = null; m._resetSession(); await fn(); n++; console.log("PASS", name); };
 
-await t("Sepolia is the default network", async () => { assert.equal(m.NETWORK, "eip155:84532"); assert.equal(m.MAINNET, false); assert.equal(m.SESSION_CAP, 500000); assert.equal(m.MAX_PRICE, 100000); });
+await t("Base mainnet is the default network; default caps 0.10/call, 0.50/session", async () => { assert.equal(m.NETWORK, "eip155:8453"); assert.equal(m.MAINNET, true); assert.equal(m.SESSION_CAP, 500000); assert.equal(m.MAX_PRICE, 100000); });
 await t("happy path pays and counts spend", async () => { const r = await m.callPaid("signal", "/s"); assert.ok(r.paid); assert.ok(lastSig); assert.equal(m.session().spentUSDC, 0.003); });
 await t("preview:true does not sign", async () => { const r = await m.callPaid("signal", "/s", { preview: true }); assert.ok(r.preview); assert.equal(r.paid, false); assert.equal(lastSig, null); });
 await t("refuse non-exact scheme", async () => { offer.scheme = "upto"; const r = await m.callPaid("signal", "/s"); assert.equal(r.refused, "nonExactScheme"); assert.equal(lastSig, null); });
 await t("refuse non-canonical asset", async () => { offer.asset = "0x1111111111111111111111111111111111111111"; const r = await m.callPaid("signal", "/s"); assert.equal(r.refused, "nonCanonicalAsset"); assert.equal(lastSig, null); });
-await t("refuse wrong network (mainnet offer on Sepolia default)", async () => { offer.network = "eip155:8453"; const r = await m.callPaid("signal", "/s"); assert.equal(r.refused, "wrongNetwork"); assert.equal(lastSig, null); });
+await t("refuse wrong network (Sepolia offer on mainnet default)", async () => { offer.network = "eip155:84532"; offer.asset = USDC_SEP; const r = await m.callPaid("signal", "/s"); assert.equal(r.refused, "wrongNetwork"); assert.equal(lastSig, null); });
 await t("refuse price above advertised", async () => { offer.amount = "3001"; const r = await m.callPaid("signal", "/s"); assert.match(r.refused, /advertised/); assert.equal(lastSig, null); });
 await t("refuse over 0.10 per call (default X402_MAX_PRICE_USDC)", async () => { const orig = m.ROUTES.risk_snapshot.price; m.ROUTES.risk_snapshot.price = 200000; // isolate the per-call check from the advertised-price check
   try { offer.payTo = TREASURY; offer.amount = "110000"; const r = await m.callPaid("risk_snapshot", "/r"); assert.match(r.refused, /per-call max 0.1 USDC/); assert.equal(lastSig, null); } finally { m.ROUTES.risk_snapshot.price = orig; } });
