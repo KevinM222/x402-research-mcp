@@ -6,10 +6,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-export const VERSION = "0.5.0";
+export const VERSION = "0.6.0";
 const env = process.env;
-// Network: Base Sepolia unless the user EXPLICITLY sets X402_NETWORK=eip155:8453.
-export const NETWORK = env.X402_NETWORK || "eip155:84532";
+// Network: Base mainnet by default (0.6.0+), so a paying install spends REAL USDC within the caps below.
+// Testnet stays available with X402_NETWORK=eip155:84532 (Base Sepolia).
+export const NETWORK = env.X402_NETWORK || "eip155:8453";
 const USDC = { "eip155:8453": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", "eip155:84532": "0x036cbd53842c5426634e7929541ec2318f3dcf7e" };
 if (!USDC[NETWORK]) { process.stderr.write("x402-research-mcp: unsupported X402_NETWORK (use eip155:84532 or eip155:8453)\n"); process.exit(1); }
 export const MAINNET = NETWORK === "eip155:8453";
@@ -66,7 +67,7 @@ export async function callPaid(tool, path, { preview, max_price_usdc, init } = {
   const all = Array.isArray(pr?.accepts) ? pr.accepts : [];
   const onNet = all.filter((a) => a?.network === NETWORK);
   if (!onNet.length) return { status: 409, paid: false, refused: "wrongNetwork", expectedNetwork: NETWORK, offeredNetworks: all.map((a) => a?.network),
-    error: "No offer on the configured network. Base mainnet requires explicitly setting X402_NETWORK=eip155:8453." };
+    error: `No offer on the configured network (${NETWORK}). The default is Base mainnet (eip155:8453); set X402_NETWORK=eip155:84532 only for a Base Sepolia deployment.` };
   const offer = onNet.find((a) => a.scheme === "exact") ;
   if (!offer) return { status: 409, paid: false, refused: "nonExactScheme", offeredSchemes: onNet.map((a) => a?.scheme) };
   if (String(offer.asset).toLowerCase() !== USDC[NETWORK]) return { status: 409, paid: false, refused: "nonCanonicalAsset", offeredAsset: offer.asset };

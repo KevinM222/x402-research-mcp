@@ -1,7 +1,8 @@
 # x402-research-mcp
 
 MCP (stdio) server for the [x402-research](https://x402-research-iota.vercel.app) pay-per-call API.
-**Testnet (Base Sepolia) by default. Base mainnet only if you explicitly set `X402_NETWORK=eip155:8453`.**
+**Base mainnet by default (since 0.6.0): with a buyer key set, tools spend REAL USDC on Base, within the per-call and per-session caps below.**
+Without a key, or with `X402_PREVIEW=1`, nothing is signed. For testnet, set `X402_NETWORK=eip155:84532` (Base Sepolia; needs a Sepolia deployment of the API).
 The publisher never holds keys: payments come from *your* wallet key, supplied by you via env var, and are
 capped per call and per session.
 
@@ -42,7 +43,7 @@ Every paid tool also accepts `preview: true` (return the 402 terms, pay nothing)
 ## Config
 | var | default |
 |---|---|
-| `X402_NETWORK` | `eip155:84532` (Base Sepolia). Set `eip155:8453` for Base mainnet |
+| `X402_NETWORK` | `eip155:8453` (Base mainnet, real USDC). Set `eip155:84532` for Base Sepolia testnet |
 | `X402_RESEARCH_URL` | `https://x402-research-iota.vercel.app` (mainnet-only; testnet needs a Sepolia deployment) |
 | `X402_BUYER_PRIVATE_KEY` | unset → preview only |
 | `X402_MAX_PRICE_USDC` / `X402_SESSION_CAP_USDC` | `0.10` / `0.50` |
@@ -57,7 +58,6 @@ Claude Desktop (`claude_desktop_config.json`) or Cursor (`~/.cursor/mcp.json`):
       "command": "npx",
       "args": ["-y", "@agentfirm402/x402-research-mcp"],
       "env": {
-        "X402_NETWORK": "eip155:8453",
         "X402_PREVIEW": "1"
       }
     }
@@ -65,13 +65,14 @@ Claude Desktop (`claude_desktop_config.json`) or Cursor (`~/.cursor/mcp.json`):
 }
 ```
 Start in preview. To pay, remove `X402_PREVIEW` and add `"X402_BUYER_PRIVATE_KEY": "0x…"` (a **dedicated low-balance** wallet, never your main one),
-and optionally `"X402_SESSION_CAP_USDC": "0.25"`.
+and optionally `"X402_SESSION_CAP_USDC": "0.25"`. **This spends real USDC on Base mainnet**: at most `X402_MAX_PRICE_USDC` (default 0.10) per call and
+`X402_SESSION_CAP_USDC` (default 0.50) per server process, only to the treasury payTo. Upgrading from 0.5.x, which defaulted to Base Sepolia: if you relied on that default, add `"X402_NETWORK": "eip155:84532"`.
 
 ## Tests
 `npm test` runs offline against local mocks with throwaway keys and no funds. It covers unit refusals for each check, preview with no key, and a stdio leak test that greps all stdout and stderr for `/0x[0-9a-fA-F]{64}/`.
 `npm run test:mainnet-preview` makes live mainnet 402 calls in preview mode and pays nothing.
 
 ## Release
-Dependencies are pinned exactly, with a committed lockfile. Publishing happens only through `.github/workflows/mcp-publish.yml` (manual dispatch, `npm publish --provenance`).
+Dependencies are pinned exactly, with a committed lockfile. Publishing happens only through `.github/workflows/mcp-publish.yml` (`mcp-v*` tag or manual dispatch, `npm publish --provenance`), then `.github/workflows/mcp-registry.yml` (`registry-v*` tag) for the MCP Registry.
 
 Informational only. Not financial advice. MIT.

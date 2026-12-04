@@ -2,23 +2,36 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.KevinM222/x402-research-mcp",
   "title": "x402 Research",
-  "description": "Pay-per-call x402 crypto research and Base address/approval risk checks. Testnet by default.",
+  "description": "Pay-per-call x402 crypto research and Base address/approval risk checks. Base mainnet by default.",
   "repository": {
     "url": "https://github.com/KevinM222/x402-research-mcp",
     "source": "github",
     "subfolder": "mcp"
   },
   "websiteUrl": "https://x402-research-iota.vercel.app",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@agentfirm402/x402-research-mcp",
-      "version": "0.5.0",
-      "transport": { "type": "stdio" },
+      "version": "0.6.0",
+      "transport": {
+        "type": "stdio"
+      },
       "environmentVariables": [
-        { "name": "X402_NETWORK", "description": "Network: eip155:84532 (Base Sepolia, default) or eip155:8453 (Base mainnet)", "isRequired": false, "format": "string" },
-        { "name": "X402_BUYER_PRIVATE_KEY", "description": "Buyer wallet key that pays per call (capped 0.10 USDC/call, 0.50/session on mainnet)", "isRequired": false, "isSecret": true, "format": "string" }
+        {
+          "name": "X402_NETWORK",
+          "description": "Network: eip155:8453 (Base mainnet, default; spends real USDC within the caps) or eip155:84532 (Base Sepolia testnet)",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "X402_BUYER_PRIVATE_KEY",
+          "description": "Buyer wallet key that pays per call (capped 0.10 USDC/call, 0.50/session on mainnet)",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
       ]
     }
   ]
